@@ -134,6 +134,17 @@ CREATE TABLE IF NOT EXISTS messages (
 );
 CREATE INDEX IF NOT EXISTS messages_sender_idx ON messages (sender_id, sent_at);
 CREATE INDEX IF NOT EXISTS messages_receiver_idx ON messages (receiver_id, sent_at);
+-- Live messaging (unread counts) arrived after read_status had never been set. Adding read_at
+-- marks that moment: once, every message sent before it counts as read.
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'messages' AND column_name = 'read_at') THEN
+    ALTER TABLE messages ADD COLUMN read_at TIMESTAMPTZ;
+    UPDATE messages SET read_status = TRUE, read_at = now() WHERE NOT read_status;
+  END IF;
+EXCEPTION WHEN duplicate_column THEN NULL; -- another instance applied it at the same moment
+END $$;
+CREATE INDEX IF NOT EXISTS messages_unread_idx ON messages (receiver_id, sender_id) WHERE NOT read_status;
 
 -- Read by the AI recommendation service.
 CREATE TABLE IF NOT EXISTS user_behavior (

@@ -7,7 +7,8 @@ import ChatWindow from "../../components/buyer/ChatWindow.jsx";
 import { messageService, productService, stallService } from "../../services/api.js";
 import { useAuth } from "../../context/AuthContext.jsx";
 import { useCart } from "../../context/CartContext.jsx";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { useMessages } from "../../context/MessageContext.jsx";
 import EmptyState from "../../components/ui/EmptyState.jsx";
 import toast from "react-hot-toast";
 
@@ -93,8 +94,28 @@ const getConversationTime = (conversation) => {
   return date.toLocaleDateString("en-PH", { month: "short", day: "numeric" });
 };
 
+/** Whether this tab is in front, kept up to date (a chat is only "read" when it can be seen). */
+const usePageVisible = () => {
+  const [visible, setVisible] = useState(() => document.visibilityState === "visible");
+  useEffect(() => {
+    const update = () => setVisible(document.visibilityState === "visible");
+    document.addEventListener("visibilitychange", update);
+    return () => document.removeEventListener("visibilitychange", update);
+  }, []);
+  return visible;
+};
+
 export default function Messages({ sellerMode = false }) {
   const { user } = useAuth();
+  const { latestId, markConversationRead } = useMessages();
+  const pageVisible = usePageVisible();
+  // Open a specific chat from a link: /messages?with=<userId> (pop-ups) or /messages/:partnerId.
+  const { partnerId: routePartnerId } = useParams();
+  const [searchParams] = useSearchParams();
+  const wantedPartnerId = searchParams.get("with") || routePartnerId || null;
+  const openedWanted = useRef(null);
+  const selectedPartnerId = useRef(null);
+  const lastLatestId = useRef(latestId);
   const isSeller = sellerMode || user?.role === "seller";
   const [suggestedStalls, setSuggestedStalls] = useState([]);
   useEffect(() => {
@@ -149,25 +170,54 @@ export default function Messages({ sellerMode = false }) {
     }
   };
 
-  const loadConversations = async ({ background = false } = {}) => {
+  // `silent`: a live update in the background, with no spinners and no error banner.
+  const loadConversations = async ({ background = false, silent = false } = {}) => {
     if (!user) return;
 
     try {
-      background ? setRefreshing(true) : setConversationLoading(true);
-      setError("");
+      if (!silent) {
+        background ? setRefreshing(true) : setConversationLoading(true);
+        setError("");
+      }
       const { data } = await messageService.getConversations();
       setConversations(getArrayPayload(data, "conversations"));
+      setError("");
     } catch (requestError) {
-      setError(
-        requestError.response?.data?.error ||
-          requestError.message ||
-          "We could not load your conversations.",
-      );
+      if (!silent) {
+        setError(
+          requestError.response?.data?.error ||
+            requestError.message ||
+            "We could not load your conversations.",
+        );
+      }
     } finally {
-      setConversationLoading(false);
-      setRefreshing(false);
+      if (!silent) {
+        setConversationLoading(false);
+        setRefreshing(false);
+      }
     }
   };
+
+  /** Reloads the open chat in place (new messages appear without clearing the thread). */
+  const reloadOpenThread = async () => {
+    const partnerId = selectedPartnerId.current;
+    if (!partnerId) return;
+    const requestId = requestSequence.current;
+    try {
+      const { data } = await messageService.getMessages(partnerId);
+      if (requestId === requestSequence.current && selectedPartnerId.current === partnerId) {
+        setMessages(getArrayPayload(data, "messages"));
+      }
+    } catch { /* keep what is shown; the next change tries again */ }
+  };
+
+  // Live updates: the message poll saw a newer message somewhere, so refresh the inbox and open chat.
+  useEffect(() => {
+    if (!user || latestId === lastLatestId.current) return;
+    lastLatestId.current = latestId;
+    loadConversations({ silent: true });
+    reloadOpenThread();
+  }, [latestId]);
 
   useEffect(() => {
     if (user) loadConversations();
@@ -201,6 +251,7 @@ export default function Messages({ sellerMode = false }) {
     }
 
     const requestId = ++requestSequence.current;
+    selectedPartnerId.current = partnerId;
     setSelectedConversation({ conversation, partner, partnerId });
     setMessages([]);
     setMessageLoading(true);
@@ -225,10 +276,33 @@ export default function Messages({ sellerMode = false }) {
   };
 
   useEffect(() => {
-    if (!selectedConversation && conversations.length && window.matchMedia("(min-width: 900px)").matches) {
+    if (!conversations.length) return;
+    // A link asked for this chat: open it once (later live updates must not pull the user back).
+    if (wantedPartnerId && openedWanted.current !== wantedPartnerId) {
+      const wanted = conversations.find((conversation) => String(getPartnerId(conversation, user?.id)) === String(wantedPartnerId));
+      if (wanted) {
+        openedWanted.current = wantedPartnerId;
+        handleSelectConversation(wanted);
+        return;
+      }
+    }
+    if (!selectedConversation && window.matchMedia("(min-width: 900px)").matches) {
       handleSelectConversation(conversations[0]);
     }
-  }, [conversations]);
+  }, [conversations, wantedPartnerId]);
+
+  // The open chat counts as read while the page is in front, including messages that arrive live.
+  useEffect(() => {
+    const partnerId = selectedConversation?.partnerId;
+    if (!partnerId || !pageVisible) return;
+    const fromPartner = (message) => String(message.sender_id) === String(partnerId);
+    if (!messages.some((message) => fromPartner(message) && !message.read_status)) return;
+    markConversationRead(partnerId);
+    setMessages((current) => current.map((message) => (fromPartner(message) ? { ...message, read_status: true } : message)));
+    setConversations((current) => current.map((conversation) => (
+      String(getPartnerId(conversation, user?.id)) === String(partnerId) ? { ...conversation, unread_count: 0 } : conversation
+    )));
+  }, [messages, selectedConversation?.partnerId, pageVisible]);
 
   const retryMessages = () => {
     if (selectedConversation) {
@@ -292,6 +366,7 @@ export default function Messages({ sellerMode = false }) {
 
   const closeMobileConversation = () => {
     requestSequence.current += 1;
+    selectedPartnerId.current = null;
     setSelectedConversation(null);
     setMessages([]);
     setMessageError("");

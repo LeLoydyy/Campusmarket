@@ -5,6 +5,7 @@ import { useAuth } from "../../context/AuthContext.jsx";
 import { clearTokens } from "../../services/tokens.js";
 import { can } from "../../utils/adminAccess.js";
 import { useNotifications } from "../../context/NotificationContext.jsx";
+import { useMessages } from "../../context/MessageContext.jsx";
 import {
   ADMIN_NAV,
   BUYER_NAV,
@@ -42,7 +43,7 @@ const TABS = {
     { to: "/seller", label: "Home", icon: LayoutDashboard, end: true },
     { to: "/seller/orders", label: "Orders", icon: ClipboardList },
     { to: "/seller/products", label: "Products", icon: Package },
-    { to: "/seller/messages", label: "Messages", icon: MessageSquare },
+    { to: "/seller/messages", label: "Messages", icon: MessageSquare, badge: "messages" },
   ],
   admin: [
     { to: "/admin", label: "Home", icon: LayoutDashboard, end: true },
@@ -70,6 +71,8 @@ export default function Sidebar({ open, isOpen: legacyOpen, onClose, hideTabbar 
   const role = user?.role || "seller";
   const isPremium = user?.stall_plan?.tier === "premium";
   const { unread } = useNotifications();
+  const { unread: unreadMessages } = useMessages();
+  const badgeCount = (badge) => (badge === "notifications" ? unread : badge === "messages" ? unreadMessages : 0);
   // Admins only see pages their privileges open.
   const navItems = useMemo(
     () => (NAVIGATION[role] || SELLER_NAV).filter((item) => !item.permission || can(user, item.permission)),
@@ -134,12 +137,18 @@ export default function Sidebar({ open, isOpen: legacyOpen, onClose, hideTabbar 
     <>
       {showTabbar ? (
         <nav className="cm-seller-tabbar" aria-label={`${ROLE_LABELS[role] || role} quick navigation`}>
-          {tabs.map(({ to, label, icon: Icon, end }) => (
-            <NavLink key={to} to={to} end={end} className={({ isActive }) => `cm-seller-tab ${isActive ? "is-active" : ""}`}>
-              <Icon aria-hidden="true" />
-              <span>{label}</span>
-            </NavLink>
-          ))}
+          {tabs.map(({ to, label, icon: Icon, end, badge }) => {
+            const count = badgeCount(badge);
+            return (
+              <NavLink key={to} to={to} end={end} className={({ isActive }) => `cm-seller-tab ${isActive ? "is-active" : ""}`} aria-label={count ? `${label}, ${count} unread` : undefined}>
+                <span className="cm-seller-tab-icon">
+                  <Icon aria-hidden="true" />
+                  {count > 0 && <b>{count > 9 ? "9+" : count}</b>}
+                </span>
+                <span>{label}</span>
+              </NavLink>
+            );
+          })}
           <button type="button" className={`cm-seller-tab ${isOpen ? "is-active" : ""}`} onClick={() => setInternalOpen(true)} aria-expanded={isOpen} aria-label={`More pages${unread ? `, ${unread} unread notifications` : ""}`}>
             <span className="cm-seller-tab-icon">
               <Menu aria-hidden="true" />
@@ -211,7 +220,7 @@ export default function Sidebar({ open, isOpen: legacyOpen, onClose, hideTabbar 
                 {group.items.map(({ to, label, icon: Icon, pro, badge }) => {
                   // Free stalls: Premium pages show a PRO badge and open the Plans page instead.
                   const locked = pro && !isPremium;
-                  const count = badge === "notifications" ? unread : 0;
+                  const count = badgeCount(badge);
                   return (
                   <NavLink
                     key={to}

@@ -177,3 +177,8 @@
 .onc-thumb--plan svg { width: 24px; height: 24px; }
 .onc-art--plan { visibility: hidden; }
 .onc-art--review, .onc-art--stock { visibility: hidden; }
+
+/* ── New message pop-up (same card, no order art) ───────────────────────── */
+.onc--toast.msg-toast .onc-main { grid-template-columns: 38px minmax(0, 1fr); }
+.msg-toast .onc-app { border-radius: 50%; font-size: .8rem; font-weight: 800; }
+.msg-toast .onc-body { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }

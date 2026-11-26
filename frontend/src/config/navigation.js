@@ -52,7 +52,7 @@ export const SELLER_NAV = [
   { to: "/seller/orders", label: "Orders", icon: ClipboardList },
   { to: "/seller/reservations", label: "Events & Reservations", icon: CalendarDays },
   { to: "/seller/analytics", label: "Analytics", icon: BarChart3, pro: "analytics" },
-  { to: "/seller/messages", label: "Messages", icon: MessageSquare },
+  { to: "/seller/messages", label: "Messages", icon: MessageSquare, badge: "messages" },
   { to: "/notifications", label: "Notifications", icon: Bell, badge: "notifications" },
   { to: "/seller/plans", label: "Premium", icon: Crown },
   { to: "/seller/reviews", label: "Reviews", icon: Star },

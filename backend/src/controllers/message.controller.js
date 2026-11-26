@@ -30,3 +30,21 @@ export const sendMessage = async (req, res, next) => {
     next(err);
   }
 };
+
+// GET /api/messages/summary  — { unread, latest_id, recent_unread } for live polling
+export const getMessageSummary = async (req, res, next) => {
+  try {
+    res.json(await messageStore.summary(req.user.id));
+  } catch (err) {
+    next(err);
+  }
+};
+
+// PUT /api/messages/:partnerId/read  — the thread with this partner has been seen
+export const markConversationRead = async (req, res, next) => {
+  try {
+    res.json({ updated: await messageStore.markRead(req.user.id, req.params.partnerId) });
+  } catch (err) {
+    next(err);
+  }
+};

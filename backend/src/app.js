@@ -63,8 +63,8 @@ const limiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   message: { error: "Too many requests, please try again later." },
-  // Open tabs poll this every few seconds; it needs a login and is a single indexed query.
-  skip: (req) => req.method === "GET" && req.path === "/api/notifications/summary",
+  // Open tabs poll these every few seconds; they need a login and are small indexed queries.
+  skip: (req) => req.method === "GET" && ["/api/notifications/summary", "/api/messages/summary"].includes(req.path),
 });
 app.use(limiter);
 

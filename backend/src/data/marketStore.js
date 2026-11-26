@@ -1746,12 +1746,45 @@ export const messageStore = {
     const partners = rows.length
       ? await q("SELECT id, name, role, avatar_url FROM users WHERE id = ANY($1)", [rows.map((row) => row.partner_id)])
       : [];
+    const unread = rows.length
+      ? await q("SELECT sender_id, count(*)::int AS count FROM messages WHERE receiver_id = $1 AND NOT read_status GROUP BY sender_id", [userId])
+      : [];
     return rows
       .sort((a, b) => b.last_message.sent_at.localeCompare(a.last_message.sent_at))
       .map(({ partner_id, last_message: { partner_id: _, ...last_message } }) => ({
         partner: publicUser(partners.find((user) => user.id === partner_id)),
         last_message,
+        unread_count: unread.find((row) => row.sender_id === partner_id)?.count || 0,
       }));
+  },
+
+  /**
+   * Cheap poll for live messaging: unread total, the newest message either way (so a change
+   * in any conversation is noticed) and the latest few unread ones (for pop-ups).
+   */
+  async summary(userId) {
+    const counts = await q1(
+      `SELECT (SELECT count(*)::int FROM messages WHERE receiver_id = $1 AND NOT read_status) AS unread,
+              (SELECT id FROM messages WHERE sender_id = $1 OR receiver_id = $1 ORDER BY sent_at DESC, id DESC LIMIT 1) AS latest_id`,
+      [userId],
+    );
+    const recent = await q(
+      `SELECT m.id, m.sender_id, m.content, m.sent_at, u.name AS sender_name, u.avatar_url AS sender_avatar
+       FROM messages m JOIN users u ON u.id = m.sender_id
+       WHERE m.receiver_id = $1 AND NOT m.read_status
+       ORDER BY m.sent_at DESC, m.id DESC LIMIT 5`,
+      [userId],
+    );
+    return { unread: counts?.unread || 0, latest_id: counts?.latest_id || null, recent_unread: recent };
+  },
+
+  /** Marks everything the partner sent to this user as read. Returns how many changed. */
+  async markRead(userId, partnerId) {
+    const rows = await q(
+      "UPDATE messages SET read_status = TRUE, read_at = now() WHERE receiver_id = $1 AND sender_id = $2 AND NOT read_status RETURNING id",
+      [userId, partnerId],
+    );
+    return rows.length;
   },
 
   async listThread(userId, partnerId) {

@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate, useSearchParams } from "react-router-do
 import { ChevronDown, LogOut, MessageSquare, Search, ShoppingCart } from "lucide-react";
 import { useAuth } from "../../context/AuthContext.jsx";
 import { useCart } from "../../context/CartContext.jsx";
+import { useMessages } from "../../context/MessageContext.jsx";
 import NotificationBell from "../notifications/NotificationBell.jsx";
 import MobileTabBar from "./MobileTabBar.jsx";
 import { accountLinks } from "./accountLinks.js";
@@ -25,6 +26,7 @@ const ROLE_LABELS = { buyer: "Buyer", seller: "Seller", admin: "Administrator", 
 export default function Navbar() {
   const { user, logout } = useAuth();
   const { count } = useCart();
+  const { unread: unreadMessages } = useMessages();
   const navigate = useNavigate();
   const location = useLocation();
   const [params] = useSearchParams();
@@ -117,7 +119,10 @@ export default function Navbar() {
                   <ShoppingCart aria-hidden="true" />
                   {cartCount > 0 && <span key={bump} className={`cart-badge nb-badge ${bump ? "is-bumped" : ""}`}>{cartCount > 99 ? "99+" : cartCount}</span>}
                 </Link>
-                <Link to="/messages" className="nb-icon nb-hide-mobile" aria-label="Messages" title="Messages"><MessageSquare aria-hidden="true" /></Link>
+                <Link to="/messages" className="nb-icon nb-hide-mobile" aria-label={unreadMessages ? `Messages, ${unreadMessages} unread` : "Messages"} title="Messages">
+                  <MessageSquare aria-hidden="true" />
+                  {unreadMessages > 0 && <span className="nb-badge">{unreadMessages > 99 ? "99+" : unreadMessages}</span>}
+                </Link>
                 <NotificationBell />
               </>
             )}

@@ -112,6 +112,9 @@ export const messageService = {
   getConversations: () => api.get("/messages"),
   getMessages: (partnerId) => api.get(`/messages/${partnerId}`),
   send: (payload) => api.post("/messages", payload),
+  // { unread, latest_id, recent_unread } — polled for live messaging.
+  summary: () => api.get("/messages/summary"),
+  markRead: (partnerId) => api.put(`/messages/${partnerId}/read`),
 };
 
 export const analyticsService = {
