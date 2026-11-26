@@ -208,7 +208,7 @@ export const productSchema = z.object({
     "other",
   ]),
   image_url: imageUrl.optional(),
-  stall_id: z.string().uuid(),
+  stall_id: z.string().guid(),
   is_active: z.boolean().optional(),
   // Empty or null = no sale; the store checks it is below the regular price.
   sale_price: z.union([z.coerce.number().positive(), z.literal(""), z.null()]).optional(),
@@ -248,9 +248,9 @@ export const reviewApplicationSchema = z.object({
 });
 
 export const posSchema = z.object({
-  request_id: z.string().uuid(),
-  buyer_id: z.string().uuid(),
-  items: z.array(z.object({ product_id: z.string().uuid(), option_id: z.string().min(1).nullable().optional(), quantity: z.number().int().positive().max(10000) })).min(1).max(50),
+  request_id: z.string().guid(),
+  buyer_id: z.string().guid(),
+  items: z.array(z.object({ product_id: z.string().guid(), option_id: z.string().min(1).nullable().optional(), quantity: z.number().int().positive().max(10000) })).min(1).max(50),
   cash_received: z.number().nonnegative().max(1000000),
 });
 
@@ -258,7 +258,7 @@ export const orderSchema = z.object({
   items: z
     .array(
       z.object({
-        product_id: z.string().uuid(),
+        product_id: z.string().guid(),
         option_id: z.string().min(1).nullable().optional(),
         quantity: z.coerce.number().int().positive(),
       })
@@ -271,8 +271,8 @@ export const orderSchema = z.object({
 });
 
 export const messageSchema = z.object({
-  receiver_id: z.string().uuid(),
-  product_id: z.string().uuid().optional(),
+  receiver_id: z.string().guid(),
+  product_id: z.string().guid().optional(),
   content: z.string().min(1).max(2000),
 });
 
