@@ -18,6 +18,10 @@ adminRouter.use(verifyToken, requireRole("admin"));
 adminRouter.post("/events", requirePermission("marketplace"), handle(async (req, res) => {
   res.status(201).json(await eventStore.saveEvent(req.body, req.user.id));
 }));
+// Finished events, or upcoming ones nobody has applied to. Removes the stall map and applications too.
+adminRouter.delete("/events/:id", requirePermission("marketplace"), handle(async (req, res) => {
+  res.json(await eventStore.deleteEvent(req.params.id, req.user.id));
+}));
 adminRouter.put("/events/:id/layout", requirePermission("marketplace"), handle(async (req, res) => {
   res.json(await eventStore.saveLayout(req.params.id, req.body, req.user.id));
 }));

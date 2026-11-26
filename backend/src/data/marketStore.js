@@ -1858,6 +1858,8 @@ const EVENT_STALL_SELECT = `SELECT es.*, coalesce(u.name, '') AS "sellerName", s
 
 // An event is over once its last day (end date, else start date) is before today in campus time.
 const EVENT_ENDED = "coalesce((e.end_date AT TIME ZONE 'Asia/Manila')::date, e.date) < (now() AT TIME ZONE 'Asia/Manila')::date";
+// Applications that still hold (or ask for) a place at an event.
+const ACTIVE_APPLICATION = "('pending', 'approved', 'reserved')";
 
 /** Puts an approved application's seller on a space, freeing any other space they held at this event, and tells them. */
 const placeApplication = async (run, space, application, event, actorId) => {
@@ -1992,8 +1994,35 @@ export const eventStore = {
 
   /** All events, or with `upcoming` only those whose last day is today or later (campus time). */
   async listEvents({ upcoming = false } = {}) {
-    return q(`SELECT e.*, (SELECT count(*) FROM event_stalls es WHERE es.event_id = e.id) AS stall_count
+    return q(`SELECT e.*, (SELECT count(*) FROM event_stalls es WHERE es.event_id = e.id) AS stall_count,
+                (SELECT count(*)::int FROM seller_applications sa WHERE sa.event_id = e.id AND lower(sa.status) IN ${ACTIVE_APPLICATION}) AS active_applications,
+                ${EVENT_ENDED} AS ended
               FROM events e ${upcoming ? `WHERE NOT (${EVENT_ENDED})` : ""} ORDER BY e.date, e.created_at`);
+  },
+
+  /**
+   * Deletes an event with its stall map and applications (the tables cascade).
+   * Finished events can always go. Upcoming ones only while no seller has applied, so nobody
+   * loses a spot they were promised; reject those applications first.
+   */
+  async deleteEvent(eventId, actorId) {
+    return tx(async (run) => {
+      const [event] = await run(
+        `SELECT e.id, e.name, e.date, ${EVENT_ENDED} AS ended,
+           (SELECT count(*)::int FROM seller_applications sa WHERE sa.event_id = e.id AND lower(sa.status) IN ${ACTIVE_APPLICATION}) AS active_applications
+         FROM events e WHERE e.id = $1 FOR UPDATE`,
+        [String(eventId)],
+      );
+      if (!event) fail("Event not found", 404);
+      if (!event.ended && event.active_applications > 0) {
+        fail(`${event.active_applications === 1 ? "A seller has" : `${event.active_applications} sellers have`} applied to this upcoming event. `
+          + "Reject their applications first, or wait until the event is over.", 409);
+      }
+      await run("DELETE FROM events WHERE id = $1", [event.id]);
+      const day = event.date instanceof Date ? event.date.toISOString().slice(0, 10) : String(event.date).slice(0, 10);
+      await audit(run, actorId, "event.deleted", event.id, `${event.name} (${day})`);
+      return { id: event.id, name: event.name };
+    });
   },
 
   async getById(eventId) {

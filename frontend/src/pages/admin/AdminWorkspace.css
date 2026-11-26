@@ -95,3 +95,16 @@
 .ae-form-lede { margin: 0; }
 .admin-shell .admin-event-summary { margin-top: 0; }
 @media (max-width: 600px) { .modal-backdrop:has(.ae-modal) { align-items: flex-end; padding: 0; } .ae-modal { max-width: none !important; border-radius: 20px 20px 0 0; } .ae-form .admin-form-fields { grid-template-columns: 1fr; } .ae-form .admin-form-actions .btn { flex: 1; justify-content: center; } }
+
+/* Event card: delete next to "Manage layout" */
+.admin-event-actions { display: flex; align-items: center; gap: 10px; }
+.admin-event-delete { width: 32px; height: 32px; display: grid; place-items: center; color: var(--ink-600); background: transparent; border: 1px solid var(--line); border-radius: 9px; cursor: pointer; transition: color .15s, background .15s, border-color .15s; }
+.admin-event-delete:hover, .admin-event-delete:focus-visible { color: var(--coral-700); background: #fdf0ec; border-color: var(--coral-700); }
+.ae-delete p { margin: 0 0 10px; line-height: 1.5; }
+.ae-delete ul { margin: 0 0 12px; padding-left: 1.2rem; list-style: disc; line-height: 1.55; }
+.ae-delete-event { display: grid; gap: 2px; padding: 10px 12px; background: var(--cream-50, #fffbf2); border: 1px solid var(--line); border-radius: 10px; }
+.ae-delete-event span { color: var(--ink-600); font-size: var(--text-xs); }
+.ae-delete-warn { display: flex; align-items: flex-start; gap: 8px; padding: 10px 12px; color: #7a2e12; background: #fdf0ec; border-radius: 10px; }
+.ae-delete-warn svg { flex: 0 0 auto; margin-top: 2px; }
+.ae-delete-warn a { color: inherit; font-weight: 700; }
+.ae-delete-note { color: var(--coral-700); font-weight: 650; }
