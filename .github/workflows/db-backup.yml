@@ -1,0 +1,92 @@
+# Daily encrypted backup of the live Campus Market database (Supabase).
+#
+# Needs two repository secrets (Settings → Secrets and variables → Actions):
+#   SUPABASE_DB_URL     Supabase "Session pooler" connection string (port 5432) with the password filled in
+#   BACKUP_PASSPHRASE   A long password; every backup is encrypted with it. Keep it somewhere safe:
+#                       without it the backups can't be opened.
+#
+# This repository is public, so anyone signed in to GitHub can download its workflow artifacts.
+# That's why the dump is encrypted before it is uploaded, and why nothing here prints the data.
+# How to restore: docs/backups.md
+name: Database backup
+
+on:
+  schedule:
+    - cron: "0 18 * * *" # every day at 18:00 UTC = 2:00 AM Philippine time
+  workflow_dispatch: # "Run workflow" button for a backup on demand
+
+permissions:
+  contents: read
+
+concurrency:
+  group: db-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    # Forks don't have the secrets; only run in the main repository.
+    if: github.repository == 'LeLoydyy/Campusmarket'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      PG_MAJOR: "17" # pg_dump must be at least the server's version; Supabase runs Postgres 15 or 17
+    steps:
+      - name: Check the secrets are set
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          missing=""
+          [ -n "$SUPABASE_DB_URL" ] || missing="$missing SUPABASE_DB_URL"
+          [ -n "$BACKUP_PASSPHRASE" ] || missing="$missing BACKUP_PASSPHRASE"
+          if [ -n "$missing" ]; then
+            echo "::error::Add these repository secrets first:$missing (see docs/backups.md)"
+            exit 1
+          fi
+          if [ "${#BACKUP_PASSPHRASE}" -lt 16 ]; then
+            echo "::error::BACKUP_PASSPHRASE is too short. Use at least 16 characters."
+            exit 1
+          fi
+
+      - name: Install the PostgreSQL ${{ env.PG_MAJOR }} client
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y -qq "postgresql-client-${PG_MAJOR}"
+          "/usr/lib/postgresql/${PG_MAJOR}/bin/pg_dump" --version
+
+      - name: Dump and encrypt
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          umask 077
+          stamp="$(TZ=Asia/Manila date +%Y-%m-%d_%H%M)"
+          echo "STAMP=$stamp" >> "$GITHUB_ENV"
+          mkdir -p backup
+          # The app's tables live in the "public" schema. --no-owner/--no-privileges let it restore into any project.
+          "/usr/lib/postgresql/${PG_MAJOR}/bin/pg_dump" "$SUPABASE_DB_URL" \
+            --schema=public --format=custom --no-owner --no-privileges --file="$RUNNER_TEMP/campusmarket.dump"
+          # Never upload the plain dump: encrypt it (AES-256) with the passphrase, then delete the original.
+          gpg --batch --yes --pinentry-mode loopback --symmetric --cipher-algo AES256 \
+            --passphrase-fd 3 --output "backup/campusmarket_${stamp}.dump.gpg" \
+            "$RUNNER_TEMP/campusmarket.dump" 3<<<"$BACKUP_PASSPHRASE"
+          rm -f "$RUNNER_TEMP/campusmarket.dump"
+          # Prove the encrypted file opens and is a real dump, without keeping the plain copy.
+          gpg --batch --quiet --pinentry-mode loopback --decrypt --passphrase-fd 3 \
+            "backup/campusmarket_${stamp}.dump.gpg" 3<<<"$BACKUP_PASSPHRASE" \
+            | "/usr/lib/postgresql/${PG_MAJOR}/bin/pg_restore" --list > "$RUNNER_TEMP/contents.txt"
+          tables="$(grep -c ' TABLE DATA ' "$RUNNER_TEMP/contents.txt" || true)"
+          echo "Backup OK: $tables tables, $(du -h "backup/campusmarket_${stamp}.dump.gpg" | cut -f1) encrypted"
+          echo "### Backup ${stamp}: ${tables} tables saved (encrypted)" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Keep the encrypted backup for 30 days
+        uses: actions/upload-artifact@v4
+        with:
+          name: campusmarket-db-${{ env.STAMP }}
+          path: backup/*.dump.gpg
+          retention-days: 30
+          if-no-files-found: error
+          compression-level: 0 # already compressed and encrypted
