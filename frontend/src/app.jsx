@@ -2,9 +2,11 @@ import { lazy, Suspense } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { useAuth } from "./context/AuthContext.jsx";
 import { can } from "./utils/adminAccess.js";
+import PrivacyConsentGate from "./components/common/PrivacyConsentGate.jsx";
 
 // Pages load on demand so the first visit downloads only what it shows.
 const AccountStatus = lazy(() => import("./pages/auth/AccountStatus.jsx"));
+const PrivacyNotice = lazy(() => import("./pages/PrivacyNotice.jsx"));
 const ChangePassword = lazy(() => import("./pages/auth/ChangePassword.jsx"));
 const PointOfSale = lazy(() => import("./pages/seller/PointOfSale.jsx"));
 const OpenStore = lazy(() => import("./pages/seller/OpenStore.jsx"));
@@ -122,7 +124,9 @@ function GuestRoute({ children }) {
 export default function App() {
   return (
     <Suspense fallback={<LoadingScreen />}>
+      <PrivacyConsentGate />
       <Routes>
+        <Route path="/privacy" element={<PrivacyNotice />} />
         <Route path="/account-status" element={<AccountStatus />} />
         <Route path="/account/password" element={<ChangePassword />} />
         <Route path="/account/logins" element={<SignedInRoute><LoginLogs mine /></SignedInRoute>} />

@@ -1,0 +1,46 @@
+/* ── Privacy Notice page ─────────────────────────────────────────────────── */
+.pn-page { width: min(820px, 100% - 2rem); margin-inline: auto; padding-top: 2rem; padding-bottom: 3rem; color: var(--ink-900); line-height: 1.6; }
+.pn-head { display: flex; align-items: center; gap: 1rem; margin-bottom: 1.25rem; }
+.pn-head h1 { margin: .1rem 0; font-size: clamp(1.6rem, 4vw, 2.2rem); }
+.pn-icon { flex: 0 0 auto; width: 56px; height: 56px; display: grid; place-items: center; color: #fff; background: var(--green-700, #13703c); border-radius: 16px; }
+.pn-icon svg { width: 28px; height: 28px; }
+.pn-updated { margin: 0; color: var(--ink-600); font-size: var(--text-sm, .875rem); }
+.pn-lead { font-size: 1.05rem; }
+
+.pn-toc { display: flex; flex-wrap: wrap; gap: .5rem; margin: 1.25rem 0 1.5rem; }
+.pn-toc a { padding: .35rem .75rem; color: var(--green-700, #13703c); background: var(--green-100, #e6f2ea); border-radius: 99px; font-size: var(--text-sm, .875rem); font-weight: 650; text-decoration: none; }
+.pn-toc a:hover { text-decoration: underline; }
+
+.pn-page section { padding: 1.25rem 0; border-top: 1px solid var(--line, #e7e1d6); scroll-margin-top: 90px; }
+.pn-page h2 { margin: 0 0 .6rem; font-size: 1.25rem; }
+.pn-page ul { margin: .4rem 0; padding-left: 1.2rem; list-style: disc; }
+.pn-page li { margin: .35rem 0; }
+.pn-page a { color: var(--green-700, #13703c); font-weight: 650; }
+
+.pn-list { display: grid; grid-template-columns: minmax(140px, 190px) 1fr; gap: .65rem 1.25rem; margin: 0; }
+.pn-list dt { font-weight: 800; }
+.pn-list dd { margin: 0; color: var(--ink-700, #3b4a42); }
+@media (max-width: 640px) {
+  .pn-list { grid-template-columns: 1fr; gap: .15rem; }
+  .pn-list dd { margin-bottom: .75rem; }
+}
+
+.pn-accept { position: sticky; bottom: 1rem; display: grid; gap: .75rem; margin-top: 1.5rem; padding: 1rem 1.15rem; background: #fff; border: 1.5px solid var(--green-700, #13703c); border-radius: 16px; box-shadow: 0 14px 40px rgba(11, 61, 36, .18); }
+.pn-accept p { margin: 0; font-weight: 650; }
+.pn-accept > div { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .5rem; }
+.pn-cta { margin-top: 1.5rem; font-weight: 650; }
+
+/* ── "Please accept" dialog shown over the app ───────────────────────────── */
+.pn-gate { position: fixed; inset: 0; z-index: 2000; display: grid; place-items: center; padding: 1rem; background: rgba(12, 28, 20, .55); }
+.pn-gate-card { width: min(480px, 100%); max-height: calc(100vh - 2rem); overflow: auto; padding: 1.5rem; background: #fff; border-radius: 20px; box-shadow: 0 24px 60px rgba(0, 0, 0, .25); }
+.pn-gate-card h2 { display: flex; align-items: center; gap: .5rem; margin: 0 0 .5rem; font-size: 1.25rem; }
+.pn-gate-card h2 svg { color: var(--green-700, #13703c); }
+.pn-gate-card p { margin: .4rem 0; line-height: 1.55; }
+.pn-gate-card ul { margin: .5rem 0 1rem; padding-left: 1.2rem; line-height: 1.5; list-style: disc; }
+.pn-gate-card a { color: var(--green-700, #13703c); font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
+.pn-gate-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .5rem; margin-top: 1rem; }
+
+/* ── Consent checkbox on the sign-up form ───────────────────────────────── */
+.reg-consent { display: flex; align-items: flex-start; gap: .6rem; margin: .25rem 0 .5rem; padding: .75rem .85rem; background: var(--green-100, #e6f2ea); border-radius: 12px; font-size: var(--text-sm, .875rem); line-height: 1.5; cursor: pointer; }
+.reg-consent input { flex: 0 0 auto; width: 18px; height: 18px; margin-top: .15rem; accent-color: var(--green-700, #13703c); }
+.reg-consent a { color: var(--green-700, #13703c); font-weight: 700; }

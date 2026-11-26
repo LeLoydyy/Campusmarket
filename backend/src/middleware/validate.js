@@ -76,6 +76,8 @@ export const registerSchema = z.object({
   department: z.string().trim().max(120).optional(),
   store_name: z.string().trim().max(100).optional(),
   campus_location: z.string().trim().max(150).optional(),
+  // Data Privacy Act (RA 10173): no account without accepting the Privacy Notice.
+  privacy_consent: z.literal(true, "Read and accept the Privacy Notice to create an account."),
 }).refine((value) => value.role !== "seller" || (value.store_name?.length >= 2 && value.campus_location?.length >= 2), {
   message: "Sellers must provide a store name and CSUCC campus location.", path: ["store_name"],
 }).refine((value) => value.role !== "seller" || onDomain(value.email, [CAMPUS_EMAIL_DOMAIN]), {

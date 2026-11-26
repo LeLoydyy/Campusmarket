@@ -2,6 +2,7 @@ import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import { authStore, sessionStore, stallStore, CODE_TTL_MINUTES } from "../data/marketStore.js";
 import { isOnShift, withShift } from "../config/admins.js";
+import { PRIVACY_NOTICE_VERSION } from "../config/privacy.js";
 import { issuedBeforePasswordChange } from "../middleware/auth.js";
 import { exposeDevCodes, sendCodeEmail } from "../services/email.js";
 
@@ -21,7 +22,8 @@ const signRefreshToken = (userId, sid) =>
 
 /** The user as the browser sees it: shift details for admins, the stall plan for sellers (drives PRO badges). */
 const accountView = async (user) => {
-  const view = withShift(user);
+  // privacy_current: false makes the app ask for the current Privacy Notice before anything else.
+  const view = { ...withShift(user), privacy_current: user.privacy_version === PRIVACY_NOTICE_VERSION };
   if (user.role !== "seller") return view;
   const stall = await stallStore.getMy(user.id);
   return { ...view, stall_plan: stall ? { tier: stall.tier, premium_until: stall.premium_until } : null };
@@ -93,13 +95,13 @@ export const verifyEmailCode = async (req, res, next) => {
 // ── REGISTER ─────────────────────────────────────────────────
 export const register = async (req, res, next) => {
   try {
-    const { email_token, ...payload } = req.body;
+    const { email_token, privacy_consent: _accepted, ...payload } = req.body;
     // SKIP_EMAIL_OTP=true turns off the sign-up email code for local testing; production always requires it.
     const skipOtp = process.env.SKIP_EMAIL_OTP === "true" && process.env.NODE_ENV !== "production";
     if (!skipOtp && readToken(email_token, "email_verified")?.email !== payload.email) {
       return res.status(400).json({ error: "Confirm your email with the code we sent you.", code: "EMAIL_UNVERIFIED" });
     }
-    const user = await authStore.registerUser({ ...payload, email_verified: !skipOtp });
+    const user = await authStore.registerUser({ ...payload, email_verified: !skipOtp, privacy_version: PRIVACY_NOTICE_VERSION });
     res.status(201).json(await openSession(req, user.id));
   } catch (err) {
     next(err);
@@ -192,6 +194,18 @@ export const refresh = async (req, res, next) => {
 };
 
 // ── GET CURRENT USER ─────────────────────────────────────────
+// ── PRIVACY NOTICE ───────────────────────────────────────────
+// POST /api/auth/privacy-consent { accept: true } — accepts the current version (existing accounts, or after it changes).
+export const acceptPrivacyNotice = async (req, res, next) => {
+  try {
+    if (req.body?.accept !== true) return res.status(400).json({ error: "Accept the Privacy Notice to continue." });
+    const user = await authStore.acceptPrivacyNotice(req.user.id, PRIVACY_NOTICE_VERSION);
+    res.json(await accountView(user));
+  } catch (err) {
+    next(err);
+  }
+};
+
 export const me = async (req, res, next) => {
   try {
     const user = await authStore.getUserById(req.user.id);

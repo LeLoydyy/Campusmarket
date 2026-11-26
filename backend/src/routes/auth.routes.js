@@ -3,7 +3,7 @@ import { authStore } from "../data/marketStore.js";
 import { stallSchema } from "../middleware/validate.js";
 import {
   register, login, refresh, me, updateProfile, submitCredentials, changePassword, sendEmailCode, verifyEmailCode, verifyLogin, resendLoginCode,
-  logout, completeSetup, setRecoveryQuestions, forgotStart, forgotVerify, forgotComplete, myLogins,
+  logout, completeSetup, setRecoveryQuestions, forgotStart, forgotVerify, forgotComplete, myLogins, acceptPrivacyNotice,
 } from "../controllers/auth.controller.js";
 import { verifyToken, verifySession } from "../middleware/auth.js";
 import {
@@ -25,6 +25,7 @@ router.post("/forgot/complete", validate(forgotCompleteSchema), forgotComplete);
 router.post("/refresh", refresh);
 router.post("/logout", verifySession, logout);
 router.get("/me", verifySession, me);
+router.post("/privacy-consent", verifySession, acceptPrivacyNotice);
 router.get("/logins", verifySession, myLogins);
 router.put("/setup", verifySession, validate(setupSchema), completeSetup);
 router.put("/recovery-questions", verifySession, validate(recoveryQuestionsSchema), setRecoveryQuestions);

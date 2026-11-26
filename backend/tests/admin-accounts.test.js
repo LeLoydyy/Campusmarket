@@ -97,7 +97,7 @@ test("admins: create with starter password, first-login setup, privileges, block
   const { data: { email_token } } = await request("/auth/email/verify", null, { email: "maria@test.invalid", code: sent.data.dev_code });
   const registration = {
     name: "Maria Santos", email: "maria@test.invalid", email_token, password: "campus-pass-1", role: "buyer",
-    campus_id: "2024-00077", affiliation: "student", department: "BSIT", security_questions: questions.slice(0, 1),
+    campus_id: "2024-00077", affiliation: "student", department: "BSIT", security_questions: questions.slice(0, 1), privacy_consent: true,
   };
   assert.equal((await request("/auth/register", null, { ...registration, security_questions: questions })).status, 400, "Sign-up takes one question");
   assert.equal((await request("/auth/register", null, { ...registration, security_questions: [] })).status, 400, "Sign-up needs a question");

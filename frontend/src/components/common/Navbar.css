@@ -143,6 +143,7 @@
 .site-footer-place { display: flex; gap: .45rem; color: #fff; font-weight: 700; }
 .site-footer-place svg { flex: 0 0 auto; width: 18px; height: 18px; margin-top: .15rem; color: var(--gold-500); }
 .site-footer-base { width: min(1320px, 100% - 2rem); margin: 0 auto; text-align: center; padding: 1.1rem 0 1.5rem; border-top: 1px solid rgba(255, 251, 242, .14); font-size: var(--text-xs); }
+.site-footer .site-footer-base a { display: inline; min-height: 0; margin-left: .9rem; color: inherit; font-size: inherit; text-decoration: underline; text-underline-offset: 2px; }
 @media (max-width: 900px) { .site-footer-inner { grid-template-columns: 1fr 1fr; } }
 /* Phones: one compact block. Logo + tagline on a row, the two link groups side
    by side, the campus on one line; the long blurb and campus heading are hidden. */

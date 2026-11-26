@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import "../PrivacyNotice.css";
 import { ArrowLeft, ArrowRight, BadgeCheck, Check, IdCard, Mail, ShieldCheck, ShoppingBag, Store, User, X } from "lucide-react";
 import AuthLayout from "../../components/layout/AuthLayout.jsx";
 import OtpInput, { DevCodeHint, ResendCode } from "../../components/auth/OtpInput.jsx";
@@ -29,7 +30,7 @@ export default function Register() {
   const navigate = useNavigate();
   const [step, setStep] = useState(0);
   const [form, setForm] = useState({
-    first_name: "", middle_name: "", last_name: "", emailUser: "", emailDomain: CAMPUS_DOMAIN, emailTyped: null, password: "", confirmPassword: "", security_questions: emptyRecoveryQuestions(1),
+    first_name: "", middle_name: "", last_name: "", emailUser: "", emailDomain: CAMPUS_DOMAIN, emailTyped: null, password: "", confirmPassword: "", security_questions: emptyRecoveryQuestions(1), privacy: false,
     role: "buyer", campus_id: "", affiliation: "student", department: "", store_name: "", campus_location: "",
   });
   const [showPass, setShowPass] = useState(false);
@@ -168,6 +169,7 @@ export default function Register() {
         role: form.role,
         ...(isPublic ? {} : { campus_id: form.campus_id, affiliation: form.affiliation, department: form.department }),
         store_name: form.store_name, campus_location: form.campus_location,
+        privacy_consent: form.privacy,
       });
       navigate("/account-status");
     } catch (err) {
@@ -182,6 +184,14 @@ export default function Register() {
       setLoading(false);
     }
   };
+
+  // Data Privacy Act (RA 10173): shown on whichever step creates the account. The notice opens in a new tab so the form isn't lost.
+  const consent = (
+    <label className="reg-consent">
+      <input type="checkbox" required checked={form.privacy} onChange={(event) => setForm({ ...form, privacy: event.target.checked })} />
+      <span>I have read the <Link to="/privacy" target="_blank" rel="noopener">Privacy Notice</Link> and agree that Campus Market may collect and use my information as it describes.</span>
+    </label>
+  );
 
   const confirmState = !form.confirmPassword ? null : form.confirmPassword === form.password ? "match" : "mismatch";
 
@@ -323,6 +333,7 @@ export default function Register() {
           <RecoveryQuestions idPrefix="reg" value={form.security_questions} onChange={(security_questions) => setForm({ ...form, security_questions })} />
           {fieldErrors.security && <p className="field-note is-error" role="alert">{fieldErrors.security}</p>}
 
+          {isPublic && consent}
           <div className="reg-actions">
             <button type="button" className="btn btn-outline btn-lg" onClick={() => goTo(0)}><ArrowLeft aria-hidden="true" /> Back</button>
             {isPublic ? (
@@ -368,6 +379,7 @@ export default function Register() {
               <p className="reg-note">You start on the Free plan (5 listings). Your stall goes public after approval.</p>
             </fieldset>
           )}
+          {consent}
           <div className="reg-actions">
             <button type="button" className="btn btn-outline btn-lg" onClick={() => goTo(1)} disabled={loading}><ArrowLeft aria-hidden="true" /> Back</button>
             <button type="submit" className="btn btn-primary btn-lg" disabled={loading}>{loading ? "Creating account…" : "Create account"}</button>

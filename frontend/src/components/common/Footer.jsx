@@ -31,6 +31,7 @@ export default function Footer() {
       </div>
       <div className="site-footer-base">
         <span>© {new Date().getFullYear()} Campus Market · CSUCC</span>
+        <Link to="/privacy">Privacy Notice</Link>
       </div>
     </footer>
   );

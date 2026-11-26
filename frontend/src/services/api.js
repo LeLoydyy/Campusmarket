@@ -144,6 +144,8 @@ export const authService = {
   register: (data) => api.post("/auth/register", data),
 
   me: () => api.get("/auth/me"),
+  // Accepts the current Privacy Notice; returns the updated user.
+  acceptPrivacy: () => api.post("/auth/privacy-consent", { accept: true }),
 
   getCurrentUser: () => api.get("/auth/me"),
 

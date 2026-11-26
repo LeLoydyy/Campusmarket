@@ -7,7 +7,7 @@ test("buyers may sign up with Gmail; sellers and admins need the campus email", 
   const { createAdminSchema, registerSchema, sendCodeSchema, verifyEmailSchema } = await import("../src/middleware/validate.js");
   const account = {
     name: "Juan Dela Cruz", password: "campus-pass-1", campus_id: "2024-00001", affiliation: "student", department: "BSIT",
-    security_questions: [{ question: "What was the name of your first pet?", answer: "Kiko" }],
+    security_questions: [{ question: "What was the name of your first pet?", answer: "Kiko" }], privacy_consent: true,
   };
   const ok = (schema, value) => schema.safeParse(value).success;
   const message = (schema, value) => schema.safeParse(value).error?.issues.map((issue) => issue.message).join(" ");
@@ -40,7 +40,7 @@ test("Gmail buyers skip the CSUCC ID: they get an automatic buyer ID and an admi
   t.after(closeDb);
   await ready();
   await query("INSERT INTO users (id, name, email, password_hash, role, status) VALUES ('adm', 'Admin', 'adm@csucc.edu.ph', 'x', 'admin', 'approved')");
-  const base = { name: "Ana Reyes", password: "open-pass-1", security_questions: [{ question: "What was the name of your first pet?", answer: "Kiko" }] };
+  const base = { name: "Ana Reyes", password: "open-pass-1", security_questions: [{ question: "What was the name of your first pet?", answer: "Kiko" }], privacy_consent: true };
 
   // The schema drops any CSUCC fields a Gmail buyer sends, and still requires them for campus emails.
   const gmail = registerSchema.parse({ ...base, email: "ana@gmail.com", campus_id: "2024-1", affiliation: "student", department: "BSIT" });

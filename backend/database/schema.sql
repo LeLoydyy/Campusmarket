@@ -410,6 +410,9 @@ CREATE TABLE IF NOT EXISTS favorites (
 
 -- Which optional notifications a user wants (missing key = on). Sellers: orderUpdates, reviewAlerts, stockAlerts.
 ALTER TABLE users ADD COLUMN IF NOT EXISTS notification_prefs JSONB NOT NULL DEFAULT '{}'::jsonb;
+-- Data Privacy Act (RA 10173): which Privacy Notice version the person accepted, and when.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS privacy_version TEXT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS privacy_accepted_at TIMESTAMPTZ;
 
 -- When the seller expects an order to be ready (set when confirming).
 ALTER TABLE orders ADD COLUMN IF NOT EXISTS ready_by TIMESTAMPTZ;

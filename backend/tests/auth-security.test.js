@@ -59,13 +59,19 @@ test("campus email codes, password sign-in and lockout", async (t) => {
 
   const account = {
     name: "Juan Dela Cruz", email, password: "campus-pass-1", role: "buyer", campus_id: "2024-00001", affiliation: "student",
-    department: "BSIT", security_questions: [{ question: "What was the name of your first pet?", answer: "Mang  Kiko" }],
+    department: "BSIT", security_questions: [{ question: "What was the name of your first pet?", answer: "Mang  Kiko" }], privacy_consent: true,
   };
   assert.equal((await request("/auth/register", null, account)).status, 400, "Registration needs the email token");
   assert.equal((await request("/auth/register", null, { ...account, email_token: "forged" })).status, 400);
   assert.equal((await request("/auth/register", null, { ...account, password: "allletters", email_token })).status, 400, "Password needs a number");
+  const { privacy_consent: _, ...noConsent } = account;
+  const refused = await request("/auth/register", null, { ...noConsent, email_token });
+  assert.equal(refused.status, 400, "No account without accepting the Privacy Notice");
+  assert.match(JSON.stringify(refused.data.details), /Privacy Notice/);
   const created = await request("/auth/register", null, { ...account, email_token });
   assert.equal(created.status, 201);
+  assert.equal(created.data.user.privacy_current, true, "Signing up records the accepted Privacy Notice");
+  assert.ok(created.data.user.privacy_accepted_at);
   assert.equal(created.data.user.security_answer_hash, undefined);
   assert.equal((await request("/auth/email/send-code", null, { email })).status, 409);
 
@@ -78,6 +84,14 @@ test("campus email codes, password sign-in and lockout", async (t) => {
   assert.equal(signedIn.data.user.security_answer_hash, undefined);
   assert.equal((await request("/auth/me", signedIn.data.accessToken)).data.email, "juan.delacruz@csucc.edu.ph");
   assert.equal((await request("/auth/me", signedIn.data.refreshToken)).status, 401, "Refresh tokens are not access tokens");
+
+  // Accepting the Privacy Notice again (after it changes) needs an explicit "accept: true" and a session.
+  assert.equal((await request("/auth/privacy-consent", signedIn.data.accessToken, { accept: false })).status, 400);
+  assert.equal((await request("/auth/privacy-consent", null, { accept: true })).status, 401);
+  const accepted = await request("/auth/privacy-consent", signedIn.data.accessToken, { accept: true });
+  assert.equal(accepted.status, 200);
+  assert.equal(accepted.data.privacy_current, true);
+  assert.equal((await request("/auth/me", signedIn.data.accessToken)).data.privacy_current, true);
   assert.equal((await request("/auth/login", null, { email: "nobody@csucc.edu.ph", password: account.password })).status, 401);
 
   // Two free wrong passwords, then a cooldown that doubles: 5s, 10s, 20s …

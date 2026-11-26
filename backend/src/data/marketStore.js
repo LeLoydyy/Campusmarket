@@ -102,7 +102,7 @@ const tx = async (fn) => {
 // ── Shared SQL fragments ──────────────────────────────────────────────────────
 const USER_COLUMNS = `id, name, email, role, status, campus_id, affiliation, department, campus, avatar_url, phone, address, notification_prefs,
   is_banned, review_note, reviewed_by, reviewed_at, password_changed_at, created_at, username, shift_start, shift_end,
-  permissions, must_setup, created_by, last_login_at, deleted_at, deleted_by, delete_reason,
+  permissions, must_setup, created_by, last_login_at, deleted_at, deleted_by, delete_reason, privacy_version, privacy_accepted_at,
   (recovery_questions IS NOT NULL) AS has_recovery_questions`;
 const publicUser = (user) => user ? { id: user.id, name: user.name, role: user.role, avatar_url: user.avatar_url } : null;
 
@@ -356,7 +356,7 @@ export const authStore = {
   },
 
   async registerUser({ name, email, password, role = "buyer", campus_id = null, affiliation = null, department = null, store_name, campus_location,
-    security_question = null, security_answer = null, security_questions = null, email_verified = false }) {
+    security_question = null, security_answer = null, security_questions = null, email_verified = false, privacy_version = null }) {
     const passwordHash = bcrypt.hashSync(password, 12);
     const recovery = security_questions ? hashRecoveryQuestions(security_questions) : null;
     // The first of the three also serves the sign-in "answer your security question" option.
@@ -370,16 +370,24 @@ export const authStore = {
       else if ((await run("SELECT 1 FROM users WHERE lower(campus_id) = lower($1)", [campus_id]))[0]) fail("This campus ID is already registered.", 409);
       const [user] = await run(
         `INSERT INTO users (name, email, password_hash, role, campus_id, affiliation, department, campus,
-                            security_question, security_answer_hash, email_verified_at, recovery_questions)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, CASE WHEN $11::boolean THEN now() END, $12) RETURNING ${USER_COLUMNS}`,
+                            security_question, security_answer_hash, email_verified_at, recovery_questions, privacy_version, privacy_accepted_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, CASE WHEN $11::boolean THEN now() END, $12, $13, CASE WHEN $13::text IS NOT NULL THEN now() END)
+         RETURNING ${USER_COLUMNS}`,
         [name, email, passwordHash, role, campus_id, affiliation, department, isPublic ? null : "CSUCC", security_question, answerHash, email_verified,
-          recovery && JSON.stringify(recovery)],
+          recovery && JSON.stringify(recovery), privacy_version],
       );
       if (role === "seller") {
         await run("INSERT INTO stalls (owner_id, name, location) VALUES ($1, $2, $3)", [user.id, store_name, campus_location]);
       }
       return user;
     });
+  },
+
+  /** Records that the person accepted this version of the Privacy Notice. */
+  async acceptPrivacyNotice(userId, version) {
+    const user = await q1(`UPDATE users SET privacy_version = $2, privacy_accepted_at = now() WHERE id = $1 RETURNING ${USER_COLUMNS}`, [userId, version]);
+    if (!user) fail("User not found", 404);
+    return user;
   },
 
   /** `email` may also be an administrator's username. */

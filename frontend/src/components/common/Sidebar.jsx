@@ -252,7 +252,7 @@ export default function Sidebar({ open, isOpen: legacyOpen, onClose, hideTabbar 
             <span>
               <strong>{role === "admin" && user?.shift?.ends_at ? "On duty" : "Secure workspace"}</strong>
               <small>
-                {role !== "admin" ? "Your account data is protected"
+                {role !== "admin" ? <Link to="/privacy" className="cm-sidebar-privacy">Your data is protected · Privacy Notice</Link>
                   : user?.shift?.ends_at ? `Shift ends ${new Date(user.shift.ends_at).toLocaleTimeString("en-PH", { timeZone: "Asia/Manila", hour: "numeric", minute: "2-digit" })}`
                     : "Campus Market administration"}
               </small>

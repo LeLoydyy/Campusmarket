@@ -5681,3 +5681,5 @@ a.market-stall-card:hover .market-stall-title-row > svg { transform: translateX(
   .checkout-shell .checkout-item { grid-template-columns: 44px minmax(0, 1fr); gap: .5rem; padding: .45rem 0; }
   .checkout-shell .checkout-item-thumb { width: 44px; }
 }
+
+.cm-sidebar-privacy { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
