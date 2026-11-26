@@ -6,7 +6,7 @@ import path from "node:path";
 import net from "node:net";
 import { spawn } from "node:child_process";
 
-test("campus email codes, sign-in codes, security question fallback and lockout", async (t) => {
+test("campus email codes, password sign-in and lockout", async (t) => {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), "campus-auth-"));
   const socket = net.createServer();
   await new Promise((resolve) => socket.listen(0, "127.0.0.1", resolve));
@@ -18,6 +18,8 @@ test("campus email codes, sign-in codes, security question fallback and lockout"
       ...process.env, PORT: String(port), DATABASE_URL: "", PGLITE_DIR: path.join(directory, "db"), SEED_DEMO: "false",
       PRODUCT_PHOTO_DIR: path.join(directory, "photos"), JWT_SECRET: "auth-test-secret", NODE_ENV: "test",
       EMAIL_PROVIDER: "console", ALLOWED_EMAIL_DOMAIN: "csucc.edu.ph",
+      // A developer's backend/.env may turn the sign-up code off; this test checks that it is required.
+      SKIP_EMAIL_OTP: "false",
     },
     stdio: ["ignore", "pipe", "pipe"],
   });
@@ -67,30 +69,16 @@ test("campus email codes, sign-in codes, security question fallback and lockout"
   assert.equal(created.data.user.security_answer_hash, undefined);
   assert.equal((await request("/auth/email/send-code", null, { email })).status, 409);
 
-  // A correct password alone never returns a session.
-  const first = await request("/auth/login", null, { email, password: account.password });
-  assert.equal(first.status, 200);
-  assert.equal(first.data.accessToken, undefined);
-  assert.equal(first.data.sent_to, "j••••••z@csucc.edu.ph");
-  assert.equal(first.data.security_question, account.security_questions[0].question);
-  assert.equal((await request("/auth/me", first.data.challenge)).status, 401, "Challenge tokens are not sessions");
-  assert.equal((await request("/auth/refresh", null, { refreshToken: first.data.challenge })).status, 401);
-  assert.equal((await request("/auth/login/verify", null, { challenge: first.data.challenge, code: wrongCode(first.data.dev_code) })).status, 400);
-  const signedIn = await request("/auth/login/verify", null, { challenge: first.data.challenge, code: first.data.dev_code });
+  // Sign-in is email and password; there is no emailed sign-in code.
+  const signedIn = await request("/auth/login", null, { email, password: account.password });
   assert.equal(signedIn.status, 200);
+  assert.ok(signedIn.data.accessToken);
+  assert.ok(signedIn.data.refreshToken);
+  assert.equal(signedIn.data.user.password_hash, undefined);
+  assert.equal(signedIn.data.user.security_answer_hash, undefined);
   assert.equal((await request("/auth/me", signedIn.data.accessToken)).data.email, "juan.delacruz@csucc.edu.ph");
-
-  // Fallback: the security question, case- and spacing-insensitive.
-  const second = await request("/auth/login", null, { email, password: account.password });
-  assert.equal(second.status, 200, "A used code doesn't hold back the next sign-in");
-  const again = await request("/auth/login", null, { email, password: account.password });
-  assert.equal(again.data.reused, true, "Re-entering the password within a minute keeps the emailed code");
-  assert.equal(again.data.dev_code, undefined);
-  assert.equal((await request("/auth/login/verify", null, { challenge: second.data.challenge, security_answer: "kiko" })).status, 400);
-  const byAnswer = await request("/auth/login/verify", null, { challenge: second.data.challenge, security_answer: "  mang kiko " });
-  assert.equal(byAnswer.status, 200);
-  assert.ok(byAnswer.data.accessToken);
-  assert.equal((await request("/auth/login/verify", null, { challenge: "nope", code: "123456" })).status, 401);
+  assert.equal((await request("/auth/me", signedIn.data.refreshToken)).status, 401, "Refresh tokens are not access tokens");
+  assert.equal((await request("/auth/login", null, { email: "nobody@csucc.edu.ph", password: account.password })).status, 401);
 
   // Two free wrong passwords, then a cooldown that doubles: 5s, 10s, 20s …
   const wrongPassword = () => request("/auth/login", null, { email, password: "wrong-password" });
