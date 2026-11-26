@@ -26,9 +26,9 @@ export const isExpiringSoon = (stall) => {
 /** Switch to Premium, extend Premium, or move to Free — with an optional note the seller receives. */
 function PlanDrawer({ stall, mode, onClose, onSaved }) {
   const extending = mode === "extend";
-  // Extending starts from the current end date (or today), one semester later.
+  // Extending starts from the current end date (or today), one month later (Premium is priced per month).
   const base = extending && stall.premium_until && Date.parse(stall.premium_until) > Date.now() ? new Date(stall.premium_until) : new Date();
-  const [until, setUntil] = useState(() => isoDay(addMonths(base, 5)));
+  const [until, setUntil] = useState(() => isoDay(addMonths(base, 1)));
   const [noEnd, setNoEnd] = useState(false);
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
@@ -89,7 +89,7 @@ function PlanDrawer({ stall, mode, onClose, onSaved }) {
       <label className="mu-note">
         <span>Note to the seller <small>(optional, included in their notification)</small></span>
         <textarea rows={3} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)}
-          placeholder={mode === "free" ? "e.g. Your semester subscription has ended." : "e.g. Payment received at the OSAS office, thank you!"} />
+          placeholder={mode === "free" ? "e.g. Your monthly Premium has ended." : "e.g. Payment received at the OSAS office, thank you!"} />
       </label>
     </AdminDrawer>
   );

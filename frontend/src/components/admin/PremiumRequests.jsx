@@ -8,12 +8,12 @@ import { can, formatDateTime } from "../../utils/adminAccess.js";
 import "./PremiumRequests.css";
 
 const apiError = (err, fallback) => err.response?.data?.details?.[0]?.message || err.response?.data?.error || fallback;
-/** Default end date: about one semester (5 months) from today, as YYYY-MM-DD. */
-const semesterFromNow = () => { const d = new Date(); d.setMonth(d.getMonth() + 5); return d.toISOString().slice(0, 10); };
+/** Default end date: one month from today (Premium is priced per month), as YYYY-MM-DD. */
+const monthFromNow = () => { const d = new Date(); d.setMonth(d.getMonth() + 1); return d.toISOString().slice(0, 10); };
 
 /** Approve (with an optional end date) or decline one request. */
 function ReviewDrawer({ request, busy, onClose, onSubmit }) {
-  const [until, setUntil] = useState(semesterFromNow);
+  const [until, setUntil] = useState(monthFromNow);
   const [noEnd, setNoEnd] = useState(false);
   const [note, setNote] = useState("");
   return (
